@@ -80,11 +80,14 @@ class ImageChooserTest {
 
     @Test
     void theFirstPhotoByFileNameIsKeptWhateverTheListingOrder() throws MalformedURLException {
-        List<Student> kept = ImageChooser.sortedWithoutDuplicateNames(
+        List<Student> dropFirst = ImageChooser.sortedWithoutDuplicateNames(
                 List.of(student("ana.png"), student("luis.png"), student("Ana.jpg")));
+        List<Student> keepFirst = ImageChooser.sortedWithoutDuplicateNames(
+                List.of(student("Ana.jpg"), student("luis.png"), student("ana.png")));
 
         // "Ana.jpg" sorts before "ana.png" (uppercase comes first in file names)
-        assertEquals(List.of("Ana.jpg", "luis.png"), fileNames(kept));
+        assertEquals(List.of("Ana.jpg", "luis.png"), fileNames(dropFirst));
+        assertEquals(List.of("Ana.jpg", "luis.png"), fileNames(keepFirst));
     }
 
     @Test
