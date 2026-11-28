@@ -73,7 +73,10 @@ public class ImageChooser {
         }
     }
 
-    /** Returns one student per image file, sorted by name. Empty if the folder is missing or unreadable. */
+    /**
+     * Returns one student per distinct name (photos named alike count once), sorted by name.
+     * Empty if the folder is missing or unreadable.
+     */
     public List<Student> getImages() {
         List<Student> students = new ArrayList<Student>();
 
