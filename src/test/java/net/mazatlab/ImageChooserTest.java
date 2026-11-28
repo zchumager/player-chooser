@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.net.MalformedURLException;
+import java.net.URI;
+import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -60,8 +63,44 @@ class ImageChooserTest {
 
         List<String> names = loadTempDir().stream().map(Student::name).toList();
 
-        // Ties are broken by file name, so the same photo is kept every time
         assertEquals(List.of("Ana", "luis"), names);
+    }
+
+    private static Student student(String fileName) throws MalformedURLException {
+        URL image = URI.create("file:/class/" + fileName).toURL();
+        return new Student(Student.nameFromFileName(fileName), image);
+    }
+
+    private static List<String> fileNames(List<Student> students) {
+        return students.stream().map(s -> s.image().getPath().substring("/class/".length())).toList();
+    }
+
+    // The tests below call the sorting directly, so they don't depend on the order the file
+    // system lists files in. The photo that should be dropped always comes first in the input.
+
+    @Test
+    void theFirstPhotoByFileNameIsKeptWhateverTheListingOrder() throws MalformedURLException {
+        List<Student> kept = ImageChooser.sortedWithoutDuplicateNames(
+                List.of(student("ana.png"), student("luis.png"), student("Ana.jpg")));
+
+        // "Ana.jpg" sorts before "ana.png" (uppercase comes first in file names)
+        assertEquals(List.of("Ana.jpg", "luis.png"), fileNames(kept));
+    }
+
+    @Test
+    void photosWithTheSameNameAndDifferentExtensionsCountAsOneStudent() throws MalformedURLException {
+        List<Student> kept = ImageChooser.sortedWithoutDuplicateNames(
+                List.of(student("ana.png"), student("ana.jpg")));
+
+        assertEquals(List.of("ana.jpg"), fileNames(kept));
+    }
+
+    @Test
+    void studentsAreSortedByNameIgnoringCase() throws MalformedURLException {
+        List<Student> sorted = ImageChooser.sortedWithoutDuplicateNames(
+                List.of(student("zoe.png"), student("Luis.png"), student("ana.png")));
+
+        assertEquals(List.of("ana.png", "Luis.png", "zoe.png"), fileNames(sorted));
     }
 
     @Test
