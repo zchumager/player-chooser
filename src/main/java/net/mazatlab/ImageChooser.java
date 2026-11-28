@@ -73,7 +73,10 @@ public class ImageChooser {
         }
     }
 
-    /** Returns one student per image file, sorted by name. Empty if the folder is missing or unreadable. */
+    /**
+     * Returns one student per distinct name (photos named alike count once), sorted by name.
+     * Empty if the folder is missing or unreadable.
+     */
     public List<Student> getImages() {
         List<Student> students = new ArrayList<Student>();
 
@@ -97,17 +100,20 @@ public class ImageChooser {
             System.out.println("Could not read the image folder: " + e.getMessage());
         }
 
-        // Ties are broken by file name so the order, and which duplicate is kept, never changes
-        students.sort(Comparator.comparing(Student::name, String.CASE_INSENSITIVE_ORDER)
-                .thenComparing(student -> student.image().toString()));
-        List<Student> unique = withoutDuplicateNames(students);
+        List<Student> unique = sortedWithoutDuplicateNames(students);
         System.out.println("Found " + unique.size() + " images");
         return unique;
     }
 
-    /* Two photos with the same name (e.g. ana.png and Ana.jpg) would let a student be picked twice
-     * in one session, so only the first one is kept. Expects the list sorted by name. */
-    private static List<Student> withoutDuplicateNames(List<Student> sorted) {
+    /* Sorts by name and keeps one photo per name. Two photos with the same name (e.g. ana.png and
+     * Ana.jpg) would let a student be picked twice in one session, so only the first one is kept.
+     * Ties are broken by the photo's URL (in one folder: the file name, URL-encoded), so the order,
+     * and which photo is kept, doesn't depend on the order the folder lists its files in. */
+    static List<Student> sortedWithoutDuplicateNames(List<Student> students) {
+        List<Student> sorted = new ArrayList<Student>(students);
+        sorted.sort(Comparator.comparing(Student::name, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(student -> student.image().toString()));
+
         List<Student> unique = new ArrayList<Student>();
         Set<String> seen = new HashSet<String>();
         for (Student student : sorted) {
